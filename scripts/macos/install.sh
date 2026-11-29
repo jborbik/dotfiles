@@ -21,7 +21,13 @@ if [ -d "$SSH_CONFIG_DIR" ] && { [ ! -f "$SSH_CONFIG_PATH" ] || ! grep -Fxq "Pas
 fi
 
 # run goku to install karabiner config
-goku > /dev/null || echo "goku not installed. Install with brew and run 'goku' when possible."
+if command -v goku >/dev/null 2>&1; then
+  # Run goku in a new session so it cannot take over the controlling terminal's
+  # foreground process group (which causes later sudo prompts to suspend with SIGTTOU).
+  /usr/bin/perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- goku >/dev/null || echo "goku failed. Run 'goku' manually when Karabiner is configured."
+else
+  echo "goku not installed. Install with brew and run 'goku' when possible."
+fi
 
 "$SCRIPT_DIR/set_defaults.sh"
 
