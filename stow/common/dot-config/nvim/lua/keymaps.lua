@@ -221,6 +221,9 @@ else
   map({'n', 'x'}, 'gl', ":call VSCodeNotify('editor.action.showHover')<CR>")
 end
 
--- remove the default mapping set in https://github.com/neovim/neovim/blob/master/runtime/lua/vim/_defaults.lua
--- I use it for substitute
-pcall(vim.keymap.del, 'n', 'gri')
+-- Remove Neovim 0.10+/0.12 default LSP mappings starting with 'gr' to avoid
+-- interfering with substitute.nvim (e.g. griw for inner word, graw for a word)
+for _, key in ipairs({ 'gri', 'gra', 'grn', 'grt', 'grx' }) do
+  pcall(vim.keymap.del, 'n', key)
+  pcall(vim.keymap.del, 'x', key)
+end

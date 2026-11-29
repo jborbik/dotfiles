@@ -120,6 +120,10 @@ function install_ghostty_ubuntu_package() {
       auth_header=(-H "Authorization: Bearer $GITHUB_TOKEN")
     fi
     LATEST_VERSION=$(curl -s "${auth_header[@]}" "https://api.github.com/repos/mkasberg/ghostty-ubuntu/releases/latest" | grep -Po '"tag_name": "\K[^"]+')
+    if [ -z "$LATEST_VERSION" ]; then
+      echo "Failed to fetch latest ghostty release version from GitHub API"
+      return 1
+    fi
     wget -O /tmp/ghostty.deb "https://github.com/mkasberg/ghostty-ubuntu/releases/download/${LATEST_VERSION}/ghostty_${LATEST_VERSION//-ppa/.ppa}_$(dpkg --print-architecture)_$(lsb_release -rs).deb" && sudo apt -f install -y /tmp/ghostty.deb && rm -f /tmp/ghostty.deb || return 1
   fi
 }

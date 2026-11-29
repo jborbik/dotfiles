@@ -70,8 +70,12 @@ local lsp_attach = function(client, bufnr)
     print(vim.inspect(vim.lsp.buf.list_workspace_folders()))
   end, '[W]orkspace [L]ist Folders')
 
-  nmap('[e', '<cmd>lua vim.diagnostic.goto_prev({ severity = vim.diagnostic.severity.ERROR })<CR>')
-  nmap(']e', '<cmd>lua vim.diagnostic.goto_next({ severity = vim.diagnostic.severity.ERROR })<CR>')
+  nmap('[e', function()
+    vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.ERROR })
+  end, 'Previous ERROR diagnostic')
+  nmap(']e', function()
+    vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.ERROR })
+  end, 'Next ERROR diagnostic')
 end
 
 lsp_zero.extend_lspconfig({
@@ -79,13 +83,6 @@ lsp_zero.extend_lspconfig({
   lsp_attach = lsp_attach,
   float_border = 'rounded',
   sign_text = true,
-})
-
-lsp_zero.set_sign_icons({
-  error = '',
-  warn = '',
-  hint = '󰌶',
-  info = ''
 })
 
 lsp_zero.format_on_save({
@@ -350,6 +347,14 @@ vim.diagnostic.config({
   float = {
     border = 'rounded',
   },
+  signs = {
+    text = {
+      [vim.diagnostic.severity.ERROR] = '',
+      [vim.diagnostic.severity.WARN] = '',
+      [vim.diagnostic.severity.HINT] = '󰌶',
+      [vim.diagnostic.severity.INFO] = '',
+    },
+  },
 })
 
 vim.keymap.set(
@@ -357,6 +362,17 @@ vim.keymap.set(
   "<leader>td",
   function() vim.diagnostic.enable(not vim.diagnostic.is_enabled()) end,
   { desc = "[t]oggle [d]iagnostics" }
+)
+
+vim.keymap.set(
+  "n",
+  "<leader>tI",
+  function()
+    if vim.lsp.inlay_hint then
+      vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }), { bufnr = 0 })
+    end
+  end,
+  { desc = "[t]oggle [I]nlay hints" }
 )
 
 vim.api.nvim_create_user_command("VirtualTextToggle", function()

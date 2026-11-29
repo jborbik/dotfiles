@@ -71,6 +71,10 @@ function install_node() {
       auth_header=(-H "Authorization: Bearer $GITHUB_TOKEN")
     fi
     LATEST_NVM_VERSION=$(curl -s "${auth_header[@]}" "https://api.github.com/repos/nvm-sh/nvm/releases/latest" | grep -Po '"tag_name": "v\K[0-9.]+')
+    if [ -z "$LATEST_NVM_VERSION" ]; then
+      echo "Failed to fetch latest nvm version from GitHub API"
+      return 1
+    fi
     nvm_install_command="wget -qO- https://raw.githubusercontent.com/nvm-sh/nvm/v${LATEST_NVM_VERSION}/install.sh | bash"
     zsh -c "$nvm_install_command" || eval "$nvm_install_command"
     # load nvm
@@ -109,6 +113,10 @@ function install_delta() {
       auth_header=(-H "Authorization: Bearer $GITHUB_TOKEN")
     fi
     LATEST_DELTA_VERSION=$(curl -s "${auth_header[@]}" "https://api.github.com/repos/dandavison/delta/releases/latest" | grep -Po '"tag_name": "\K[0-9.]+')
+    if [ -z "$LATEST_DELTA_VERSION" ]; then
+      echo "Failed to fetch latest delta version from GitHub API"
+      return 1
+    fi
     wget -O /tmp/delta.deb "https://github.com/dandavison/delta/releases/download/${LATEST_DELTA_VERSION}/git-delta_${LATEST_DELTA_VERSION}_$(dpkg --print-architecture).deb" && sudo apt install -y /tmp/delta.deb && rm -f /tmp/delta.deb
   fi
 }
@@ -120,6 +128,10 @@ function install_gh() {
       auth_header=(-H "Authorization: Bearer $GITHUB_TOKEN")
     fi
     LATEST_GH_VERSION=$(curl -s "${auth_header[@]}" "https://api.github.com/repos/cli/cli/releases/latest" | grep -Po '"tag_name": "v\K[0-9.]+')
+    if [ -z "$LATEST_GH_VERSION" ]; then
+      echo "Failed to fetch latest gh version from GitHub API"
+      return 1
+    fi
     wget -O /tmp/gh.deb "https://github.com/cli/cli/releases/download/v${LATEST_GH_VERSION}/gh_${LATEST_GH_VERSION}_linux_$(dpkg --print-architecture).deb" && sudo apt install -y /tmp/gh.deb && rm -f /tmp/gh.deb
     echo "Optionally run 'gh auth login'"
   fi
@@ -326,10 +338,15 @@ fi
 if ! [ -x "$(command -v nvim)" ]; then
   echo 'nvim is not installed. installing'
   install_nvim_binary stable
-  # install plugins
+  retries=0
   until nvim --headless "+Lazy! install" +qa; do
-    echo "Retrying nvim plugin installation..."
-    sleep 1
+    retries=$((retries + 1))
+    if [ "$retries" -ge 5 ]; then
+      echo "Failed to install nvim plugins after 5 attempts."
+      break
+    fi
+    echo "Retrying nvim plugin installation ($retries/5)..."
+    sleep 2
   done
 fi
 

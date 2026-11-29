@@ -67,12 +67,27 @@ function M.getGitMainBranch()
   end
   local origin_head = vim.fn.systemlist("git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null")[1]
   if vim.v.shell_error == 0 and origin_head and origin_head ~= "" then
-    return origin_head:match("origin/(.+)$") or origin_head
+    local short_name = origin_head:match("^origin/(.+)$")
+    if short_name then
+      vim.fn.system("git show-ref --verify --quiet refs/heads/" .. short_name)
+      if vim.v.shell_error == 0 then
+        return short_name
+      end
+    end
+    return origin_head
   end
   for _, name in ipairs({ "main", "trunk", "master" }) do
     vim.fn.system("git show-ref --verify --quiet refs/heads/" .. name)
     if vim.v.shell_error == 0 then
       return name
+    end
+    vim.fn.system("git show-ref --verify --quiet refs/remotes/origin/" .. name)
+    if vim.v.shell_error == 0 then
+      return "origin/" .. name
+    end
+    vim.fn.system("git show-ref --verify --quiet refs/remotes/upstream/" .. name)
+    if vim.v.shell_error == 0 then
+      return "upstream/" .. name
     end
   end
   return "main"
