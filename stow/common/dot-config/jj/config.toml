@@ -1,0 +1,35 @@
+#:schema https://docs.jj-vcs.dev/latest/config-schema.json
+
+[user]
+name = "Jędrzej Orbik"
+email = "jborbik@users.noreply.github.com"
+
+[git]
+ignore-filters = ["lfs"]
+
+[revset-aliases]
+# Defines 'stack' as everything from trunk through all descendants of @
+"stack" = "trunk()..@ | @::"
+# For tug alias
+'closest_bookmark(to)' = 'heads(::to & bookmarks())'
+'closest_pushable(to)' = 'heads(::to & ~description(exact:"") & (~empty() | merges()))'
+
+[ui]
+# Keeps IDEs and GitHub diff tools happy
+# conflict-marker-style = "git"
+pager = { command = ["less", "-FR", "--mouse", "--wheel-lines=3"], env = { LESSCHARSET = "utf-8" } }
+
+[aliases]
+# Quick log of just your current working stack
+l = ["log", "-r", "stack"]
+
+# Log of current stack including 2 commits of trunk context below it
+ll = ["log", "-r", "ancestors(trunk(), 2) | stack"]
+
+tug = ["bookmark", "move", "--from", "closest_bookmark(@)", "--to", "closest_pushable(@)"]
+
+[templates]
+git_push_bookmark = '"orbik/push-" ++ change_id.short()'
+
+[template-aliases]
+"format_time_range(time_range)" = 'time_range.end().local().format("%Y-%m-%d %H:%M:%S") ++ " <" ++ time_range.end().ago() ++ ">" ++ label("time", ", lasted ") ++ time_range.duration()'
