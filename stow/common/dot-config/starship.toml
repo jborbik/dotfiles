@@ -116,7 +116,6 @@ renamed = "»$count "
 [character]
 success_symbol = "[❯](bold green)"
 error_symbol = "[❯](bold red)"
-vicmd_symbol = "[❮](bold yellow)"
 
 [cmd_duration]
 min_time = 2_000

@@ -3,11 +3,6 @@ zle-line-init() {
     emulate -L zsh
     [[ $CONTEXT == start ]] || return 0
 
-    # Align vi-mode if zsh-vi-mode is present
-    if (( $+functions[zvm_zle-line-init] )) && [[ $ZVM_INIT_DONE == true ]]; then
-        zvm_zle-line-init
-    fi
-
     # Enable bracketed paste mode for safe multi-line pasting
     (( $+zle_bracketed_paste )) && print -r -n - $zle_bracketed_paste[1]
 
