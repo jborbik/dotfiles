@@ -64,9 +64,6 @@ end, { desc = "[t]oggle [m]ouse" })
 map("n", "Q", "<nop>")
 map("n", "q:", "<nop>")
 
--- don't break scrolling. If you need join, use gJ instead
-map({"n", "x"}, "J", "j")
-
 -- select last pasted text
 map('n', 'gV', '`[v`]')
 
