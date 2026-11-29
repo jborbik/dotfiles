@@ -12,6 +12,9 @@ git clone --recurse-submodules https://github.com/Jendker/dotfiles.git ~/.dotfil
 # MacOS or minimal debian install
 ~/.dotfiles/scripts/install.sh
 
+# Mac mini specific power settings (optional)
+~/.dotfiles/scripts/macos/mac_mini.sh
+
 # Full debian install for development machine
 ~/.dotfiles/scripts/install.sh --dev
 ```
