@@ -1,16 +1,13 @@
 # Starship configuration matching Powerlevel10k Lean style
 
 add_newline = false
-command_timeout = 1000
+command_timeout = 2000
 
-# Line 1: Directory + Git
+# Line 1: Directory + VCS (Git / Jujutsu)
 # Line 2: Prompt character
 format = """
 $directory\
-$git_branch\
-$git_commit\
-$git_state\
-$git_status\
+$vcs\
 $fill\
 $cmd_duration\
 $status\
@@ -24,16 +21,16 @@ $character"""
 symbol = " "
 
 [username]
-style_user = "fg:208"
+style_user = "dimmed white"
 style_root = "bold red"
-format = "[$user]($style)@"
+format = "[$user@]($style)"
 disabled = false
 show_always = false # Only shows when in SSH (or set to true to always show)
 
 [hostname]
 ssh_only = true     # Only shows when in SSH (or set to false to always show)
 format = "[$hostname]($style) "
-style = "fg:208"
+style = "dimmed white"
 
 [time]
 disabled = false
@@ -52,22 +49,22 @@ read_only = " 🔒"
 style = "green"
 symbol = " "
 format = "[$symbol$branch]($style) "
-only_attached = true
+only_attached = false
 
 [git_commit]
-disabled = false
 commit_hash_length = 7
-style = "yellow"
 only_detached = true
-tag_disabled = false
-tag_symbol = " 🏷 "
+style = "yellow"
 format = "[($hash$tag)]($style) "
+tag_symbol = " 🏷 "
+disabled = false
 
 [git_state]
 style = "bold yellow"
 format = "[($state $progress_current/$progress_total)]($style) "
 
 [git_status]
+# ignore_submodules = true
 style = "green"
 format = "([$ahead_behind]($style) )([$all_status](yellow))"
 ahead = "⇡${count}"
@@ -81,6 +78,41 @@ renamed = "»${count} "
 deleted = "✘${count} "
 stashed = "*${count} "
 
+[vcs]
+order = ["jj", "git"]
+git_modules = "$git_branch$git_commit$git_state${custom.git_no_upstream}$git_status"
+jj_modules = "$jj_bookmark$jj_change$jj_status"
+
+[custom.git_no_upstream]
+description = "Shows an indicator when the branch has not been pushed to a remote"
+command = "echo '☁️❌'"
+when = "git symbolic-ref -q HEAD >/dev/null 2>&1 && ! git rev-parse --abbrev-ref --symbolic-full-name @{u} >/dev/null 2>&1"
+require_repo = true
+style = "bold red"
+format = "[$symbol$output]($style) "
+
+[jj_bookmark]
+style = "purple"
+symbol = " "
+format = "[$symbol$bookmark]($style) "
+
+[jj_change]
+format = "($change) "
+prefix_style = "bold yellow"
+suffix_style = "dimmed yellow"
+
+[jj_status]
+style = "yellow"
+format = "([$all]($style))"
+conflicted = "! "
+description_empty = "◌ "
+immutable = "◆ "
+added = "+$count "
+copied = "=$count "
+deleted = "✘$count "
+modified = "~$count "
+renamed = "»$count "
+
 [character]
 success_symbol = "[❯](bold green)"
 error_symbol = "[❯](bold red)"
@@ -88,7 +120,7 @@ vicmd_symbol = "[❮](bold yellow)"
 
 [cmd_duration]
 min_time = 2_000
-format = "took [$duration]($style) "
+format = "[$duration]($style) "
 style = "yellow"
 
 [status]
