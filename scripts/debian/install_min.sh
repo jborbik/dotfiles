@@ -179,7 +179,19 @@ function install_nvim_binary() {
 
 function install_zoxide() {
   if ! command -v zoxide >/dev/null 2>&1; then
-    curl -sS https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | bash
+    local auth_header=()
+    if [ -n "${GITHUB_TOKEN:-}" ]; then
+      auth_header=(-H "Authorization: Bearer $GITHUB_TOKEN")
+    fi
+    local arch deb_url
+    arch=$(dpkg --print-architecture)
+    deb_url=$(curl -fsSL "${auth_header[@]}" "https://api.github.com/repos/ajeetdsouza/zoxide/releases/latest" \
+      | grep -oE "https://github\.com/ajeetdsouza/zoxide/releases/download/[^\"/]+/zoxide_[^\"/]+_${arch}\.deb" | head -n 1 || true)
+    if [ -n "$deb_url" ]; then
+      wget -O /tmp/zoxide.deb "$deb_url" && sudo apt install -y /tmp/zoxide.deb && rm -f /tmp/zoxide.deb || { rm -f /tmp/zoxide.deb; return 1; }
+    else
+      curl -fsSL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | bash
+    fi
   fi
   grep -qxF 'eval "$(zoxide init zsh)"' $HOME/.zshrc || echo 'eval "$(zoxide init zsh)"' >>$HOME/.zshrc
 }

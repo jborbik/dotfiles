@@ -27,7 +27,11 @@ function setup_nerdfont() {
 }
 
 function install_starship() {
-  curl -sS https://starship.rs/install.sh | sh -s -- -y
+  if ! (set -o pipefail; curl -fsSL https://starship.rs/install.sh | sh -s -- -y); then
+    wget -O /tmp/starship.tar.gz "https://github.com/starship/starship/releases/latest/download/starship-$(uname -m)-unknown-linux-musl.tar.gz"
+    sudo tar -xzf /tmp/starship.tar.gz -C /usr/local/bin starship
+    rm -f /tmp/starship.tar.gz
+  fi
   if ! grep -q "starship init zsh" "$HOME/.zshrc" 2>/dev/null; then
     cat << 'EOF' >> ~/.zshrc
 
@@ -119,12 +123,25 @@ function install_ghostty_ubuntu_package() {
     if [ -n "${GITHUB_TOKEN:-}" ]; then
       auth_header=(-H "Authorization: Bearer $GITHUB_TOKEN")
     fi
-    LATEST_VERSION=$(curl -s "${auth_header[@]}" "https://api.github.com/repos/mkasberg/ghostty-ubuntu/releases/latest" | grep -Po '"tag_name": "\K[^"]+')
-    if [ -z "$LATEST_VERSION" ]; then
-      echo "Failed to fetch latest ghostty release version from GitHub API"
+    local arch ubuntu_version suffix escaped_suffix deb_pattern deb_url
+    arch=$(dpkg --print-architecture)
+    ubuntu_version=$(lsb_release -rs)
+    suffix="${arch}_${ubuntu_version}"
+    escaped_suffix="${suffix//./\\.}"
+    deb_pattern="https://github\.com/mkasberg/ghostty-ubuntu/releases/download/[^\"/]+/ghostty_[^\"/]+_${escaped_suffix}\.deb"
+
+    deb_url=$(curl -fsSL "${auth_header[@]}" "https://api.github.com/repos/mkasberg/ghostty-ubuntu/releases/latest" \
+      | grep -oE "$deb_pattern" | head -n 1 || true)
+    if [ -z "$deb_url" ]; then
+      # Fall back to older releases when the latest Ghostty release no longer supports this Ubuntu version
+      deb_url=$(curl -fsSL "${auth_header[@]}" "https://api.github.com/repos/mkasberg/ghostty-ubuntu/releases?per_page=100" \
+        | grep -oE "$deb_pattern" | head -n 1 || true)
+    fi
+    if [ -z "$deb_url" ]; then
+      echo "Failed to find a compatible ghostty .deb package for ${suffix}"
       return 1
     fi
-    wget -O /tmp/ghostty.deb "https://github.com/mkasberg/ghostty-ubuntu/releases/download/${LATEST_VERSION}/ghostty_${LATEST_VERSION//-ppa/.ppa}_$(dpkg --print-architecture)_$(lsb_release -rs).deb" && sudo apt -f install -y /tmp/ghostty.deb && rm -f /tmp/ghostty.deb || return 1
+    wget -O /tmp/ghostty.deb "$deb_url" && sudo apt -f install -y /tmp/ghostty.deb && rm -f /tmp/ghostty.deb || { rm -f /tmp/ghostty.deb; return 1; }
   fi
 }
 
