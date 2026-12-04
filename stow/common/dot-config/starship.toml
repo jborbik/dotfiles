@@ -94,7 +94,7 @@ format = "[$symbol$output]($style) "
 [jj_bookmark]
 style = "purple"
 symbol = " "
-format = "[$symbol$bookmark]($style) "
+format = "[$symbol$bookmark(@$remote)$diverged]($style) "
 
 [jj_change]
 format = "($change) "
